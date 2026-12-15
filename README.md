@@ -1,111 +1,113 @@
-# FlashGenius – AI-Powered Flashcard Generator
+# FlashGenius
 
-FlashGenius is an AI-powered flashcard generator designed to enhance the learning experience by integrating four major AI technologies: Prompt Engineering, Retrieval-Augmented Generation (RAG), Multimodal Integration, and Synthetic Data Generation.
+**An AI flashcard generator. Type a topic, paste your notes or just say what you're learning, and get ready-to-study flashcards.**
 
-It generates high-quality, customized flashcards based on typed or spoken input, supports grounding in user-uploaded study materials, and offers real-world examples and variations to improve understanding — all while processing securely client-side.
+FlashGenius combines four generative AI techniques: **prompt engineering**, **retrieval-augmented generation (RAG)**, **multimodal input and output** (voice in, voice out) and **synthetic data generation**.
+
+🎥 **Demo video:** [Releases → FlashGenius Demo](https://github.com/narasimhareddyvalam/FlashGenius/releases/tag/FlashGenius)
+
+| Generate cards on any topic | Cards grounded in your own notes, with a citation | Alternative phrasings of a card |
+|---|---|---|
+| ![Flashcard](docs/images/flashcard.png) | ![RAG answer with citation](docs/images/rag-answer.png) | ![Card variations](docs/images/variations.png) |
 
 ---
 
 ## Features
 
-- **Prompt Engineering**: Dynamic prompts adapt to difficulty levels for consistent flashcard quality.
-- **Retrieval-Augmented Generation (RAG)**: Ground flashcards in user-uploaded documents using semantic search.
-- **Multimodal Integration**: Voice input (speech-to-text) and audio playback (text-to-speech).
-- **Synthetic Data Generation**: Creates alternative phrasings and real-world practical examples.
-- **Privacy-First Design**: All data processing occurs locally in the browser.
+### 1. Prompt engineering
+- Structured prompts for **GPT-3.5 Turbo** that change with the chosen difficulty (basic, intermediate, advanced)
+- **JSON-mode** output, so every card comes back as a clean `{question, answer}` object
+- Fallback parsing that still recovers cards when the model wraps its JSON in extra text
+
+### 2. Retrieval-augmented generation (RAG)
+- Add your own study notes to a personal **Knowledge Library**
+- Notes are split into overlapping chunks (3 paragraphs each, 1 paragraph of overlap)
+- Each chunk is turned into a vector **in the browser** with **TensorFlow.js** and the **Universal Sentence Encoder**
+- Your topic is matched against the chunks by **cosine similarity**. Relevant chunks (similarity above 0.5) go into the prompt.
+- Answers carry citation markers like **[1]** and show which document they came from
+- The library is saved in the browser's `localStorage`
+
+### 3. Multimodal
+- **Voice input:** say your topic out loud with the Web Speech API, and the cards are generated
+- **Listen mode:** cards are read aloud with **ElevenLabs** text-to-speech, falling back to the browser's built-in voice
+
+### 4. Synthetic data generation
+- **Variations:** the same card reworded from different angles
+- **Real-world examples:** practical examples of a concept from different fields, plus an auto-generated **Mermaid.js flowchart** that explains it visually
+
+### Also
+- Download a deck, or share it
+- Dark-themed interface
 
 ---
 
-## System Architecture
+## How it works
 
-- **Frontend**: HTML, CSS, JavaScript
-- **Core Logic**:
-  - Flashcard Generation Engine
-  - Knowledge Library Manager
-  - Synthetic Data Generator
-- **External APIs**:
-  - OpenAI API (flashcard generation)
-  - ElevenLabs API (text-to-speech)
-  - Web Speech API (speech recognition)
-- **Knowledge Processing**:
-  - TensorFlow.js with Universal Sentence Encoder
-  - Client-side document chunking, embedding, and retrieval
+```mermaid
+flowchart LR
+    U[Topic, notes<br/>or voice] --> P[Prompt builder<br/>difficulty rules]
+    KB[(Knowledge Library<br/>chunks + embeddings)] -->|top matches| P
+    P --> AI[OpenAI<br/>GPT-3.5 Turbo]
+    AI --> C[Flashcards]
+    C --> TTS[ElevenLabs<br/>or browser voice]
+    C --> S[Variations and<br/>examples]
+```
 
----
-
-## Performance Metrics
-
-| Feature | Performance |
-|:---|:---|
-| Flashcard Generation | 5–10 seconds |
-| Knowledge Base Search | < 1 second |
-| Speech Recognition | ~2 seconds |
-| Text-to-Speech Conversion | 2–5 seconds |
-| Synthetic Example Generation | 3–7 seconds |
+| File | What it does |
+|---|---|
+| `index.html` | Page layout; loads TensorFlow.js, the Universal Sentence Encoder and Mermaid from a CDN |
+| `app.js` | Entry point; wires the modules together |
+| `main.js` | Card generation, prompts, difficulty rules, variations, examples, download and share |
+| `api.js` | Calls to OpenAI and ElevenLabs |
+| `knowledgeBase.js` | RAG: chunking, embeddings, cosine similarity search, saving to `localStorage` |
+| `speechRecognition.js` | Voice input and the speech fallback |
+| `ui.js` | Card display, tabs, modals and notifications |
+| `styles.css` | Styling |
 
 ---
 
-## Challenges and Solutions
+## Run it locally
 
-- **Efficient Client-side Vector Search**: Implemented TensorFlow.js with optimized document chunking.
-- **Speech Recognition Compatibility**: Developed fallback mechanisms for browser differences.
-- **Privacy Management**: Full client-side processing ensures no external data transfer.
-- **API Error Handling**: Built robust fallback parsing and recovery strategies.
-- **Context Window Limitation**: Applied smart chunking and filtering based on context relevance.
+You need [Node.js](https://nodejs.org/) 18 or newer, plus your own OpenAI API key.
 
----
+```bash
+git clone https://github.com/narasimhareddyvalam/FlashGenius.git
+cd FlashGenius
+npm install
+cp .env.example .env.local     # then put your keys in .env.local
+npm run dev                    # open the link it prints
+```
 
-## Future Improvements
+| Variable in `.env.local` | Needed? | Where to get it |
+|---|---|---|
+| `VITE_OPENAI_API_KEY` | Yes | https://platform.openai.com/api-keys |
+| `VITE_ELEVENLABS_API_KEY` | Optional; without it the browser's voice is used | https://elevenlabs.io |
+| `VITE_ELEVENLABS_VOICE_ID` | Optional | Defaults to the "Bella" voice |
 
-- Add Mermaid.js-based visualizations and concept maps.
-- Implement learning analytics and spaced repetition techniques.
-- Expand offline functionality (PWA support).
-- Enable collaborative flashcard deck sharing.
-- Add multimodal expansion for images and videos.
+`.env.local` is ignored by git, so your keys never get pushed.
 
----
+## Privacy
 
-## Ethical Considerations
+- The **knowledge library and its embeddings stay in your browser**, with nothing uploaded for the search step
+- To generate cards, your **topic and the matching note chunks are sent to OpenAI**. To read cards aloud, the card text is sent to ElevenLabs.
+- This is a browser-only demo, so your API key is visible in the browser while it runs. Run it locally, not on a public website.
 
-- **Privacy**: All user data stays local in the browser.
-- **Bias Awareness**: Flashcards grounded in trusted sources with citation tracking.
-- **Accessibility**: Support multiple modalities and upcoming improvements for screen readers and color contrasts.
-- **Educational Responsibility**: Designed to support — not shortcut — the learning process.
+## Limitations
 
----
+- The Knowledge Library works with **`.txt` files**. PDF upload is a placeholder and does not read the PDF yet.
+- Uses GPT-3.5 Turbo; a newer model would give better cards
+- No spaced repetition or progress tracking yet
 
-## How to Run Locally
+## Documents
 
-You need [Node.js](https://nodejs.org/) 18 or newer.
+- [Final project report](docs/FlashGenius-Final-Report.pdf): architecture, techniques, results and ethics
+- [Testing scripts and expected output](docs/Testing-Scripts-and-Expected-Output.pdf)
+- [Original setup guide](docs/Setup-Instructions-original.pdf), written before the switch to `npm run dev`. Use the steps above instead.
 
-1. Clone the repository and open the folder.
-2. Install: `npm install`
-3. Copy `.env.example` to `.env.local` and add your own keys:
-   - `VITE_OPENAI_API_KEY`: from https://platform.openai.com/api-keys
-   - `VITE_ELEVENLABS_API_KEY`: from https://elevenlabs.io (optional; without it the app uses the browser's built-in voice)
-4. Start: `npm run dev`, then open the link it prints.
+## Authors
 
-`.env.local` is ignored by git, so your keys stay on your computer. This is a browser-only demo, so the keys are still visible in the browser while it runs. Use it locally, not on a public site.
-
----
-
-## Project Status
-
-- Core functionality implemented ✅
-- Documentation completed ✅
-- Future visual and collaborative upgrades planned 🔜
-
----
-
-## Credits
-
-- Built with OpenAI API, ElevenLabs API, Web Speech API
-- Powered by TensorFlow.js and Universal Sentence Encoder
-
----
+Narasimha Reddy Valam and Sreeja Pulaparty
 
 ## License
 
-This project is licensed under the MIT License.
-
----
+MIT
