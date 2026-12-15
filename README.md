@@ -76,10 +76,16 @@ It generates high-quality, customized flashcards based on typed or spoken input,
 
 ## How to Run Locally
 
-1. Clone or download the repository.
-2. Open the project folder in **Visual Studio Code**.
-3. Open `index.html`.
-4. Use the **Live Preview** extension or any local server to launch the app.
+You need [Node.js](https://nodejs.org/) 18 or newer.
+
+1. Clone the repository and open the folder.
+2. Install: `npm install`
+3. Copy `.env.example` to `.env.local` and add your own keys:
+   - `VITE_OPENAI_API_KEY`: from https://platform.openai.com/api-keys
+   - `VITE_ELEVENLABS_API_KEY`: from https://elevenlabs.io (optional; without it the app uses the browser's built-in voice)
+4. Start: `npm run dev`, then open the link it prints.
+
+`.env.local` is ignored by git, so your keys stay on your computer. This is a browser-only demo, so the keys are still visible in the browser while it runs. Use it locally, not on a public site.
 
 ---
 

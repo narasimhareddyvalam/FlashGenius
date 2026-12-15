@@ -1,16 +1,16 @@
-// API Keys
-const OPENAI_API_KEY = 'REMOVED_OPENAI_KEY'; // Replace with your actual OpenAI API key
-const ELEVEN_LABS_API_KEY = 'REMOVED_ELEVENLABS_KEY'; // Replace with your actual Eleven Labs API key
-const ELEVEN_LABS_VOICE_ID = 'AZnzlk1XvdvUeBnXmlld'; // Bella voice ID
+// API keys come from .env.local (see .env.example). Never put real keys in this file.
+const OPENAI_API_KEY = import.meta.env.VITE_OPENAI_API_KEY;
+const ELEVEN_LABS_API_KEY = import.meta.env.VITE_ELEVENLABS_API_KEY;
+const ELEVEN_LABS_VOICE_ID = import.meta.env.VITE_ELEVENLABS_VOICE_ID || 'AZnzlk1XvdvUeBnXmlld'; // Bella voice ID
 
 import { useWebSpeechFallback } from './speechRecognition.js';
 
 // Call OpenAI API
 async function callOpenAIAPI(prompt) {
     try {
-        // Add this line for debugging
-        console.log('API Key defined:', Boolean(OPENAI_API_KEY));
-        console.log('API Key first 5 chars:', OPENAI_API_KEY ? OPENAI_API_KEY.substring(0, 5) : 'undefined');
+        if (!OPENAI_API_KEY) {
+            throw new Error('OpenAI API key missing. Add VITE_OPENAI_API_KEY to .env.local and restart the dev server.');
+        }
         
         const response = await fetch('https://api.openai.com/v1/chat/completions', {
             method: 'POST',
@@ -96,6 +96,9 @@ async function callOpenAIAPI(prompt) {
 // Function to generate speech using Eleven Labs API - fixed function closure
 async function generateSpeech(text) {
     try {
+        if (!ELEVEN_LABS_API_KEY) {
+            throw new Error('ElevenLabs API key missing, using browser speech instead.');
+        }
         const response = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${ELEVEN_LABS_VOICE_ID}`, {
             method: 'POST',
             headers: {
